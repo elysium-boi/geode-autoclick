@@ -40,18 +40,20 @@ public:
 class SpamSettingsPopup : public Popup {
 protected:
     bool setup() override {
-        this->setTitle("Spam Ayarları");
+        this->setTitle("Spam Ayarlari");
 
         auto mod = Mod::get();
-        float interval = mod->getSavedValue<double>("spam-interval", 0.05);
-        float scale = mod->getSavedValue<double>("button-scale", 1.0);
-        float posX = mod->getSavedValue<double>("button-x", 120.0);
-        float posY = mod->getSavedValue<double>("button-y", 80.0);
+        double interval = mod->getSavedValue<double>("spam-interval", 0.05);
+        double scale = mod->getSavedValue<double>("button-scale", 1.0);
+        double posX = mod->getSavedValue<double>("button-x", 120.0);
+        double posY = mod->getSavedValue<double>("button-y", 80.0);
 
-        auto label = CCLabelBMFont::create(
-            fmt::format("Periyot: {:.2fs | Boyut: {:.1f}x\nKonum: ({:.0f}, {:.0f})", interval, scale, posX, posY).c_str(),
-            "bigFont.fnt"
+        auto text = fmt::format(
+            "Periyot: {:.2f}s | Boyut: {:.1f}x\nKonum: ({:.0f}, {:.0f})",
+            interval, scale, posX, posY
         );
+
+        auto label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
         label->setScale(0.35f);
         label->setPosition(m_mainLayer->getContentSize() / 2.f);
         m_mainLayer->addChild(label);
@@ -62,7 +64,7 @@ protected:
 public:
     static SpamSettingsPopup* create() {
         auto ret = new SpamSettingsPopup();
-        if (ret && ret->initAnchored(300.f, 200.f, "GJ_square01.png")) {
+        if (ret && ret->init(300.f, 200.f, "GJ_square01.png")) {
             ret->autorelease();
             return ret;
         }
@@ -79,13 +81,13 @@ class $modify(MyPlayLayer, PlayLayer) {
         HoldSpamButton* m_spamBtn = nullptr;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         auto mod = Mod::get();
-        float scale = mod->getSavedValue<double>("button-scale", 1.0);
-        float posX = mod->getSavedValue<double>("button-x", 120.0);
-        float posY = mod->getSavedValue<double>("button-y", 80.0);
+        float scale = static_cast<float>(mod->getSavedValue<double>("button-scale", 1.0));
+        float posX = static_cast<float>(mod->getSavedValue<double>("button-x", 120.0));
+        float posY = static_cast<float>(mod->getSavedValue<double>("button-y", 80.0));
 
         auto bg = CCSprite::create("GJ_button_01.png");
         bg->setScale(scale);
@@ -105,7 +107,7 @@ class $modify(MyPlayLayer, PlayLayer) {
             f->m_timer = 0.f;
             if (!held && f->m_pressState) {
                 f->m_pressState = false;
-                this->releaseButton(1, true);
+                this->handleButton(false, 1, true);
             }
         });
 
@@ -134,11 +136,7 @@ class $modify(MyPlayLayer, PlayLayer) {
         while (f->m_timer >= interval) {
             f->m_timer -= interval;
             f->m_pressState = !f->m_pressState;
-            if (f->m_pressState) {
-                this->pushButton(1, true);
-            } else {
-                this->releaseButton(1, true);
-            }
+            this->handleButton(f->m_pressState, 1, true);
         }
     }
 };
